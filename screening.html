@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Screening Tool | 249Startups</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="index.html" class="nav-brand">
+                <span class="brand-249">249</span><span class="brand-startups">Startups</span>
+                <span class="brand-separator">|</span>
+                <span class="brand-oc">Orange Corners</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="screening.html" class="nav-link active">Screening Tool</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <!-- API Key Modal -->
+        <div id="api-key-modal" class="modal hidden">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content">
+                <h2>Configure API Key</h2>
+                <p>Enter your Google Gemini API key to use the screening tool.</p>
+                <input type="password" id="api-key-input" placeholder="Enter your Google API key">
+                <button class="btn btn-primary" onclick="saveApiKey()">Save & Continue</button>
+            </div>
+        </div>
+
+        <section class="screening-hero">
+            <div class="container">
+                <h1 class="screening-title">AI Application Screening</h1>
+                <p class="screening-subtitle">Enter an applicant ID to generate an AI-powered assessment</p>
+
+                <div class="search-container">
+                    <div class="search-box">
+                        <svg class="search-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        <input type="text" id="applicant-search" placeholder="Enter Applicant ID (e.g. 1944) or name" autocomplete="off">
+                        <button id="search-btn" class="btn btn-primary" onclick="screenApplicant()">
+                            Screen Applicant
+                        </button>
+                    </div>
+                    <div id="search-suggestions" class="search-suggestions hidden"></div>
+                    <p class="search-hint">Applicant IDs range from 7 to 1944 &bull; <span id="data-status">Loading data...</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Applicant Info Panel -->
+        <div id="applicant-info" class="container hidden">
+            <div class="applicant-header">
+                <div class="applicant-identity">
+                    <h2 id="applicant-name"></h2>
+                    <div class="applicant-tags">
+                        <span id="applicant-id-tag" class="tag"></span>
+                        <span id="applicant-gender-tag" class="tag"></span>
+                        <span id="applicant-age-tag" class="tag"></span>
+                        <span id="applicant-state-tag" class="tag"></span>
+                        <span id="applicant-role-tag" class="tag"></span>
+                        <span id="applicant-status-tag" class="tag"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading-state" class="container hidden">
+            <div class="loading-card">
+                <div class="spinner"></div>
+                <h3>Analyzing application with Gemini 3 Flash...</h3>
+                <p>This may take a few seconds</p>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div id="error-state" class="container hidden">
+            <div class="error-card">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                <h3 id="error-title">Error</h3>
+                <p id="error-message"></p>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-section" class="container hidden">
+            <!-- Overall Score -->
+            <div class="result-overview">
+                <div class="score-circle-container">
+                    <div class="score-circle" id="overall-score-circle">
+                        <svg viewBox="0 0 120 120">
+                            <circle class="score-bg" cx="60" cy="60" r="54"/>
+                            <circle class="score-fill" cx="60" cy="60" r="54" id="score-ring"/>
+                        </svg>
+                        <div class="score-value" id="overall-score">--</div>
+                    </div>
+                    <div class="score-label">Overall Score</div>
+                </div>
+                <div class="overview-details">
+                    <div id="recommendation-badge" class="recommendation-badge">--</div>
+                    <p id="summary-text" class="summary-text"></p>
+                </div>
+            </div>
+
+            <!-- Criteria Scores -->
+            <div class="criteria-grid" id="criteria-grid"></div>
+
+            <!-- Strengths & Concerns -->
+            <div class="insights-grid">
+                <div class="insight-card strengths-card">
+                    <h3>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        Strengths
+                    </h3>
+                    <ul id="strengths-list"></ul>
+                </div>
+                <div class="insight-card concerns-card">
+                    <h3>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Concerns
+                    </h3>
+                    <ul id="concerns-list"></ul>
+                </div>
+            </div>
+
+            <!-- Interview Questions -->
+            <div class="interview-card">
+                <h3>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Suggested Interview Questions
+                </h3>
+                <ol id="questions-list"></ol>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <span class="brand-249">249</span><span class="brand-startups">Startups</span>
+                    <p class="footer-tagline">Empowering Sudanese entrepreneurs & investors</p>
+                </div>
+                <div class="footer-info">
+                    <p>Orange Corners Sudan &mdash; Batch 8 AI Screening Tool</p>
+                    <p>In partnership with the Kingdom of the Netherlands</p>
+                    <p class="footer-powered">Powered by Gemini 3 Flash</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/config.js"></script>
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
