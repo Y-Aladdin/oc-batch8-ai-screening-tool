@@ -7,9 +7,6 @@ __pycache__/
 # Sensitive data (raw CSV with PII)
 data/oc_batch8_applications.csv
 
-# API config (contains API key)
-js/config.js
-
 # Flask alternative (not needed for GitHub Pages)
 app.py
 requirements.txt
